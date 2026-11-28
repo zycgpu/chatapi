@@ -21,7 +21,6 @@ jobs:
 
       - name: 3. Clean & Build Archive
         run: |
-          # 🔥 核心修复：直接删掉这些干扰文件，防止被当成代码打包
           rm -rf .git .github
           rm -f *.zip *.md *.yml
 
@@ -36,7 +35,7 @@ jobs:
           options:
             bundleIdPrefix: com.myapp
             deploymentTarget:
-              iOS: "16.0"
+              iOS: "17.0"
           targets:
             ApiChatIOS:
               type: application
