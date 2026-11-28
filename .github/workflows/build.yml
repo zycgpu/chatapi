@@ -10,30 +10,27 @@ jobs:
       - name: 1. Checkout Code
         uses: actions/checkout@v4
 
-      - name: 2. Unzip and List Files
+      - name: 2. Unzip Project
         run: |
-          echo "=== 当前仓库根目录文件列表 ==="
-          ls -la
-          
           ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
-          
           if [ -n "$ZIP_FILE" ]; then
-             echo "✅ 找到压缩包: $ZIP_FILE，开始解压..."
              unzip -o "$ZIP_FILE"
           elif [ -f "ApiChatIOS" ]; then
-             echo "⚠️ 没找到.zip，但发现了无后缀文件 ApiChatIOS，尝试按压缩包解压..."
              unzip -o "ApiChatIOS"
           fi
 
-      - name: 3. Build Archive
+      - name: 3. Clean & Build Archive
         run: |
+          # 🔥 核心修复：直接删掉这些干扰文件，防止被当成代码打包
+          rm -rf .git .github
+          rm -f *.zip *.md *.yml
+
           PROJECT_PATH=$(find . -name "*.xcodeproj" | head -n 1)
 
           if [ -z "$PROJECT_PATH" ]; then
-            echo "⚠️ 没找到 .xcodeproj，自动使用 XcodeGen 现场生成工程..."
+            echo "⚠️ 没找到 .xcodeproj，自动生成工程..."
             brew install xcodegen
             
-            # 重点修改了这里：加入了 excludes 排除规则
             cat > project.yml <<EOF
           name: ApiChatIOS
           options:
@@ -46,12 +43,6 @@ jobs:
               platform: iOS
               sources: 
                 - path: .
-                  excludes:
-                    - ".github/**"
-                    - "*.yml"
-                    - "*.md"
-                    - "*.zip"
-                    - ".gitignore"
               settings:
                 base:
                   GENERATE_INFOPLIST_FILE: YES
