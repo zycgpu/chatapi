@@ -1,0 +1,39 @@
+name: Build Unsigned IPA
+on: 
+  workflow_dispatch: 
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: 1. Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 2. Unzip Project
+        run: |
+          unzip -o ApiChatIOS_单文件整合工程.zip
+          ls -R . | head -n 50
+
+      - name: 3. Build Archive
+        run: |
+          xcodebuild archive \
+            -project ApiChatIOS.xcodeproj \
+            -scheme ApiChatIOS \
+            -sdk iphoneos \
+            -configuration Release \
+            -archivePath ./build/ApiChatIOS.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 4. Package to IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R ./build/ApiChatIOS.xcarchive/Products/Applications/ApiChatIOS.app build/Payload/
+          cd build && zip -r ApiChatIOS.ipa Payload
+
+      - name: 5. Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: build/ApiChatIOS.ipa
