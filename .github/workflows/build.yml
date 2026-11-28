@@ -15,7 +15,6 @@ jobs:
           echo "=== 当前仓库根目录文件列表 ==="
           ls -la
           
-          # 自动寻找带有 .zip 后缀的压缩包
           ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
           
           if [ -n "$ZIP_FILE" ]; then
@@ -24,19 +23,17 @@ jobs:
           elif [ -f "ApiChatIOS" ]; then
              echo "⚠️ 没找到.zip，但发现了无后缀文件 ApiChatIOS，尝试按压缩包解压..."
              unzip -o "ApiChatIOS"
-          else
-             echo "❌ 仓库里没有找到任何压缩包！将尝试直接用现有文件编译..."
           fi
 
       - name: 3. Build Archive
         run: |
-          # 自动寻找 .xcodeproj 文件
           PROJECT_PATH=$(find . -name "*.xcodeproj" | head -n 1)
 
           if [ -z "$PROJECT_PATH" ]; then
             echo "⚠️ 没找到 .xcodeproj，自动使用 XcodeGen 现场生成工程..."
             brew install xcodegen
             
+            # 重点修改了这里：加入了 excludes 排除规则
             cat > project.yml <<EOF
           name: ApiChatIOS
           options:
@@ -49,6 +46,12 @@ jobs:
               platform: iOS
               sources: 
                 - path: .
+                  excludes:
+                    - ".github/**"
+                    - "*.yml"
+                    - "*.md"
+                    - "*.zip"
+                    - ".gitignore"
               settings:
                 base:
                   GENERATE_INFOPLIST_FILE: YES
